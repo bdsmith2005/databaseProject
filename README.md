@@ -2,7 +2,9 @@
 
 ### 1. Clone the repository
 
-Open a terminal in VSCode and run:
+First, create a new folder on your Desktop (whatever you like it to be named)
+
+Open that folder in VSCode, then open a terminal and run:
 
 ```bash
 git clone https://github.com/bdsmith2005/databaseProject.git
@@ -14,11 +16,7 @@ Navigate to the project folder:
 cd databaseProject
 ```
 
-### 2. Open the Project in VSCode
-
-Open the cloned `databaseProject` folder in VSCode.
-
-### 3. Install Dependencies
+### 2. Install Dependencies
 
 In the VSCode Terminal run:
 
@@ -28,7 +26,7 @@ pip install -r requirements.txt
 
 This installs the python packages required to run the application.
 
-### 4. Configure the Database Connection
+### 3. Configure the Database Connection
 
 Open `app.py` and locate the `db_config`.
 
@@ -48,7 +46,7 @@ db_config = {
 
 Replace the "..." with the info that is on the doc.
 
-### 5. Run the application
+### 4. Run the application
 
 In the VSCode terminal run:
 
