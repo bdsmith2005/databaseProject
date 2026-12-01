@@ -54,4 +54,4 @@ In the VSCode terminal run:
 python app.py
 ```
 
-You should get a link after running the app, then navigate to it in a new tab. It should open up with a login page.
+You should get a link in the terminal after running the app, navigate to it in a new tab. It should open up with a login page.
