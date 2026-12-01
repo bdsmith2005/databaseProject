@@ -14,8 +14,8 @@ app = Flask(__name__)
 app.secret_key = "phase2_secret_key"
 
 db_config = {
-    "host": "...",
-    "port": "...",
+    "host": "dbdev.cs.kent.edu",
+    "port": "3306",
     "user": "...",
     "password": "...",
     "database": "..."
