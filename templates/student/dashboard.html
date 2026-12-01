@@ -1,0 +1,45 @@
+<!--
+
+Database Project Phase 2
+student/dashboard.html
+
+-->
+
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Student Dashboard</title>
+    </head>
+
+    <body>
+        <h1>Student Dashboard</h1>
+
+        <p>Welcome, {{ session.first_name }} {{ session.last_name }}!</p>
+
+        <h2>Course Registration</h2>
+        <ul>
+            <li><a href = "#">Register for Classes</a></li>
+            <li><a href = "#">Drop Classes</a></li>
+        </ul>
+
+        <h2>Academic Information</h2>
+        <ul>
+            <li><a href = "#">Check Final Grades</a></li>
+            <li><a href = "#">Check Courses by Semester</a></li>
+            <li><a href = "#">Check Section Information</a></li>
+        </ul>
+
+        <h2>Advising</h2>
+        <ul>
+            <li><a href = "#">Check Advisor Information</a></li>
+        </ul>
+        
+        <h2>Account Information</h2>
+        <ul>
+            <li><a href = "#">Modify Personal Information</a></li>
+        </ul>
+
+        <br>
+        <a href = "{{ url_for('logout') }}">Logout</a>
+    </body>
+</html>

@@ -1,0 +1,48 @@
+<!--
+
+Database Project Phase 2
+instructor/dashboard.html
+
+-->
+
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Instructor Dashboard</title>
+    </head>
+    
+    <body>
+        <h1>Instructor Dashboard</h1>
+
+        <p>Welcome, {{ session.first_name }} {{ session.last_name }}!</p>
+
+        <h2>Course Management</h2>
+
+        <ul>
+            <li><a href = "#">Submit Grades</a></li>
+            <li><a href = "#">Change Grades</a></li>
+            <li><a href = "#">Modify Course Prerequisites</a></li>
+            <li><a href = "#">Remove Student from Section</a></li>
+        </ul>
+
+        <h2>Student Advising</h2>
+        <ul>
+            <li><a href = "#">Add Student as Advisor</a></li>
+            <li><a href = "#">Remove Student as Advisor</a></li>
+        </ul>
+
+        <h2>Section Information</h2>
+        <ul>
+            <li><a href = "#">Check Section Roster</a></li>
+            <li><a href = "#">Check Sections by Semester</a></li>
+        </ul>
+
+        <h2>Account Information</h2>
+        <ul>
+            <li><a href = "#">Modify Personal Information</a></li>
+        </ul>
+
+        <br>
+        <a href = "{{ url_for('logout') }}">Logout</a>
+    </body>
+</html>
