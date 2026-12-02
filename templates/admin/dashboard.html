@@ -20,20 +20,20 @@ admin/dashboard.html
         <h2>Database Management</h2>
 
         <ul>
-            <li><a href = "#">Manage Courses</a></li>
-            <li><a href = "#">Manage Sections</a></li>
-            <li><a href = "#">Manage Classrooms</a></li>
-            <li><a href = "#">Manage Departments</a></li>
-            <li><a href = "#">Manage Time Slots</a></li>
-            <li><a href = "#">Manage Instructors</a></li>
-            <li><a href = "#">Manage Students</a></li>
+            <li><a href = "{{ url_for('manage_courses') }}">Manage Courses</a></li>
+            <li><a href = "{{ url_for('manage_sections') }}">Manage Sections</a></li>
+            <li><a href = "{{ url_for('manage_classrooms') }}">Manage Classrooms</a></li>
+            <li><a href = "{{ url_for('manage_departments') }}">Manage Departments</a></li>
+            <li><a href = "{{ url_for('manage_time_slots') }}">Manage Time Slots</a></li>
+            <li><a href = "{{ url_for('manage_instructors') }}">Manage Instructors</a></li>
+            <li><a href = "{{ url_for('manage_students') }}">Manage Students</a></li>
         </ul>
 
         <h2>Additional Administration</h2>
 
         <ul>
-            <li><a href = "#">Assign Instructors to Sections</a></li>
-            <li><a href = "#">Modify Personal Information</a></li>
+            <li><a href = "{{ url_for('assign_instructors') }}">Assign Instructors to Sections</a></li>
+            <li><a href = "{{ url_for('admin_personal_info') }}">Modify Personal Information</a></li>
         </ul>
 
         <br>

@@ -1,0 +1,154 @@
+
+<!--
+
+Database Project Phase 2
+admin/departments.html
+
+-->
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Manage Departments</title>
+</head>
+<body>
+
+    <h1>Manage Departments</h1>
+
+    <a href="{{ url_for('admin_dashboard') }}">Back to Dashboard</a>
+
+    <hr>
+
+    <h2>Add a Department</h2>
+
+    <form method="POST" action="{{ url_for('manage_departments') }}">
+
+        <input type="hidden" name="action" value="add_department">
+
+        <label>Department ID:</label>
+        <input type="text" name="department_id" maxlength="3" required>
+
+        <br><br>
+
+        <label>Department Name:</label>
+        <input type="text" name="name" maxlength="25" required>
+
+        <br><br>
+
+        <label>Building:</label>
+        <input type="text" name="building">
+
+        <br><br>
+
+        <label>Budget:</label>
+        <input type="number" name="budget" step="0.01" min="0" required>
+
+        <br><br>
+
+        <button type="submit" style="margin-bottom: 15px;">Add Department</button>
+
+    </form>
+
+    <hr>
+
+    <h2>Edit a Department</h2>
+
+    <form method="POST" action="{{ url_for('manage_departments') }}">
+
+        <input type="hidden" name="action" value="update_department">
+
+        <label>Select Department:</label>
+        <select name="department_id" id="edit_department" required>
+            <option value="">Select a Department</option>
+
+            {% for department in departments %}
+                <option
+                    value="{{ department.ID }}"
+                    data-name="{{ department.name }}"
+                    data-building="{{ department.building or '' }}"
+                    data-budget="{{ department.budget }}">
+                    {{ department.ID }} - {{ department.name }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <br><br>
+
+        <label>Department Name:</label>
+        <input type="text" name="name" id="edit_name" maxlength="25" required>
+
+        <br><br>
+
+        <label>Building:</label>
+        <input type="text" name="building" id="edit_building">
+
+        <br><br>
+
+        <label>Budget:</label>
+        <input type="number" name="budget" id="edit_budget" step="0.01" min="0" required>
+
+        <br><br>
+
+        <button type="submit" style="margin-bottom: 15px;">Update Department</button>
+
+    </form>
+
+    <hr>
+
+    <h2>Department List</h2>
+
+    <table border="1" cellpadding="8">
+
+        <tr>
+            <th>Department ID</th>
+            <th>Name</th>
+            <th>Building</th>
+            <th>Budget</th>
+            <th>Actions</th>
+        </tr>
+
+        {% for department in departments %}
+            <tr>
+                <td>{{ department.ID }}</td>
+                <td>{{ department.name }}</td>
+                <td>{{ department.building or 'None' }}</td>
+                <td>{{ department.budget }}</td>
+
+                <td>
+                    <form method="POST"
+                          action="{{ url_for('manage_departments') }}"
+                          onsubmit="return confirm('Are you sure you want to delete this department?');">
+
+                        <input type="hidden" name="action" value="delete_department">
+                        <input type="hidden" name="department_id" value="{{ department.ID }}">
+
+                        <button type="submit">Delete</button>
+
+                    </form>
+                </td>
+            </tr>
+        {% endfor %}
+
+    </table>
+
+    <script>
+        document.getElementById("edit_department").addEventListener("change", function() {
+
+            const option = this.options[this.selectedIndex];
+
+            if (!option.value) {
+                document.getElementById("edit_name").value = "";
+                document.getElementById("edit_building").value = "";
+                document.getElementById("edit_budget").value = "";
+                return;
+            }
+
+            document.getElementById("edit_name").value = option.dataset.name;
+            document.getElementById("edit_building").value = option.dataset.building;
+            document.getElementById("edit_budget").value = option.dataset.budget;
+
+        });
+    </script>
+
+</body>
+</html>

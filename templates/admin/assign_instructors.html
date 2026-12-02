@@ -1,0 +1,108 @@
+<!--
+
+Database Project Phase 2
+admin/assign_instructors.html
+
+-->
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Assign Instructors to Sections</title>
+</head>
+<body>
+
+    <h1>Assign Instructors to Sections</h1>
+
+    <a href="{{ url_for('admin_dashboard') }}">Back to Dashboard</a>
+
+    <hr>
+
+    <h2>Assign or Modify an Instructor</h2>
+
+    <form method="POST">
+        <input type="hidden" name="action" value="assign_instructor">
+
+        <label>Course ID:</label><br>
+        <input type="text" name="course_id" maxlength="8" required><br><br>
+
+        <label>Section ID:</label><br>
+        <input type="number" name="sec_id" required><br><br>
+
+        <label>Semester:</label><br>
+        <select name="semester" required>
+            <option value="">Select a Semester</option>
+            <option value="Fall">Fall</option>
+            <option value="Spring">Spring</option>
+            <option value="Summer">Summer</option>
+        </select><br><br>
+
+        <label>Academic Year:</label><br>
+        <input type="number" name="academic_year" required><br><br>
+
+        <label>Instructor:</label><br>
+        <select name="instructor_id" required>
+            <option value="">Select an Instructor</option>
+            {% for instructor in instructors %}
+            <option value="{{ instructor.ID }}">
+                {{ instructor.ID }} - {{ instructor.first_name }} {{ instructor.last_name }}
+            </option>
+            {% endfor %}
+        </select><br><br>
+
+        <button type="submit">Assign Instructor</button>
+    </form>
+
+    <hr>
+
+    <h2>Remove an Instructor</h2>
+
+    <form method="POST" onsubmit="return confirm('Remove the instructor from this section?');">
+        <input type="hidden" name="action" value="remove_instructor">
+
+        <label>Course ID:</label><br>
+        <input type="text" name="course_id" maxlength="8" required><br><br>
+
+        <label>Section ID:</label><br>
+        <input type="number" name="sec_id" required><br><br>
+
+        <label>Semester:</label><br>
+        <select name="semester" required>
+            <option value="">Select a Semester</option>
+            <option value="Fall">Fall</option>
+            <option value="Spring">Spring</option>
+            <option value="Summer">Summer</option>
+        </select><br><br>
+
+        <label>Academic Year:</label><br>
+        <input type="number" name="academic_year" required><br><br>
+
+        <button type="submit">Remove Instructor</button>
+    </form>
+
+    <hr>
+
+    <h2>Section Instructor List</h2>
+
+    <table border="1" cellpadding="8">
+        <tr>
+            <th>Course ID</th>
+            <th>Section ID</th>
+            <th>Semester</th>
+            <th>Academic Year</th>
+            <th>Instructor ID</th>
+        </tr>
+
+        {% for section in sections %}
+        <tr>
+            <td>{{ section.course_id }}</td>
+            <td>{{ section.sec_id }}</td>
+            <td>{{ section.semester }}</td>
+            <td>{{ section.academic_year }}</td>
+            <td>{{ section.instructor_id if section.instructor_id else "Not Assigned" }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+
+</body>
+</html>

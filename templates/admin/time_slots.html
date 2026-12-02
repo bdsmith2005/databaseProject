@@ -1,0 +1,152 @@
+<!--
+
+Database Project Phase 2
+admin/time_slots.html
+
+-->
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Manage Time Slots</title>
+</head>
+<body>
+
+    <h1>Manage Time Slots</h1>
+
+    <a href="{{ url_for('admin_dashboard') }}">Back to Dashboard</a>
+
+    <h2>Assign or Update a Time Slot</h2>
+
+    <p>
+        These operations update the schedule for the entire section,
+        including all of its meeting-day rows.
+    </p>
+
+    <form method="POST">
+
+        <label>Action:</label>
+        <select name="action" required>
+            <option value="assign_time_slot">Assign Time Slot</option>
+            <option value="update_time_slot">Update Time Slot</option>
+        </select>
+        <br><br>
+
+        <label>Course ID:</label>
+        <input type="text" name="course_id" required>
+        <br><br>
+
+        <label>Section ID:</label>
+        <input type="number" name="sec_id" required>
+        <br><br>
+
+        <label>Semester:</label>
+        <select name="semester" required>
+            <option value="Fall">Fall</option>
+            <option value="Spring">Spring</option>
+            <option value="Summer">Summer</option>
+        </select>
+        <br><br>
+
+        <label>Academic Year:</label>
+        <input type="number" name="academic_year" required>
+        <br><br>
+
+        <label>Day:</label>
+        <select name="day" required>
+            <option value="MON">Monday</option>
+            <option value="TUE">Tuesday</option>
+            <option value="WED">Wednesday</option>
+            <option value="THU">Thursday</option>
+            <option value="FRI">Friday</option>
+            <option value="SAT">Saturday</option>
+            <option value="SUN">Sunday</option>
+        </select>
+        <br><br>
+
+        <label>Start Time:</label>
+        <input type="time" name="start_time" required>
+        <br><br>
+
+        <label>End Time:</label>
+        <input type="time" name="end_time" required>
+        <br><br>
+
+        <button type="submit" style="margin-bottom: 15px;">Submit</button>
+
+    </form>
+
+    <hr>
+
+    <h2>Delete a Time Slot</h2>
+
+    <p>
+        This clears the day and time information for every meeting
+        belonging to the selected section. It does not delete the section.
+    </p>
+
+    <form method="POST">
+
+        <input type="hidden" name="action" value="delete_time_slot">
+
+        <label>Course ID:</label>
+        <input type="text" name="course_id" required>
+        <br><br>
+
+        <label>Section ID:</label>
+        <input type="number" name="sec_id" required>
+        <br><br>
+
+        <label>Semester:</label>
+        <select name="semester" required>
+            <option value="Fall">Fall</option>
+            <option value="Spring">Spring</option>
+            <option value="Summer">Summer</option>
+        </select>
+        <br><br>
+
+        <label>Academic Year:</label>
+        <input type="number" name="academic_year" required>
+        <br><br>
+
+        <button type="submit" style="margin-bottom: 15px;"
+                onclick="return confirm('Clear the schedule for this entire section?');">
+            Delete Time Slot
+        </button>
+
+    </form>
+
+    <hr>
+
+    <h2>Existing Time Slots</h2>
+
+    <table border="1" cellpadding="8">
+        <tr>
+            <th>Course ID</th>
+            <th>Section ID</th>
+            <th>Semester</th>
+            <th>Academic Year</th>
+            <th>Day</th>
+            <th>Start Time</th>
+            <th>End Time</th>
+        </tr>
+
+        {% for slot in time_slots %}
+        <tr>
+            <td>{{ slot.course_id }}</td>
+            <td>{{ slot.sec_id }}</td>
+            <td>{{ slot.semester }}</td>
+            <td>{{ slot.academic_year }}</td>
+            <td>{{ slot.day or 'Not Assigned' }}</td>
+            <td>{{ slot.start_time or 'Not Assigned' }}</td>
+            <td>{{ slot.end_time or 'Not Assigned' }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    {% if not time_slots %}
+        <p>No time slots found.</p>
+    {% endif %}
+
+</body>
+</html>
