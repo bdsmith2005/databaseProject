@@ -747,6 +747,7 @@ def logout():
 #### End of the Administrator Code ####
 #### Start of Student code         ####
 
+
 # Allows students to register for and drop course sections
 @app.route("/student/manage-classes/", methods=["GET", "POST"])
 def manage_classes():
@@ -900,6 +901,7 @@ def manage_classes():
         message=message
     )
 
+
 # Allows students to check their final grades
 @app.route("/student/grades/", methods=["GET", "POST"])
 def student_grades():
@@ -936,6 +938,7 @@ def student_grades():
         semester=semester,
         academic_year=academic_year
     )
+
 
 # Allows students to check their courses by semester and status
 @app.route("/student/courses/", methods=["GET", "POST"])
@@ -985,6 +988,7 @@ def student_courses():
         semester=semester,
         academic_year=academic_year
     )
+
 
 # Allows students to check section information
 @app.route("/student/section-info/", methods=["GET", "POST"])
@@ -1070,6 +1074,7 @@ def student_section_info():
         selected_section=selected_section
     )
 
+
 # Allows students to check their advisor information
 @app.route("/student/advisor/", methods=["GET"])
 def student_advisor():
@@ -1094,6 +1099,7 @@ def student_advisor():
         "student/advisor.html",
         advisors=advisors
     )
+
 
 # Allows students to modify their personal information
 @app.route("/student/personal-info/", methods=["GET", "POST"])
@@ -1139,6 +1145,159 @@ def student_personal_info():
         "student/personalInfo.html",
         student=student,
         message=message
+    )
+
+
+# Displays the five additional database queries
+@app.route("/additional-queries/", methods=["GET", "POST"])
+def additional_queries():
+    if session.get("permLevel") != 3:
+        return redirect(url_for("login"))
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    cursor.execute("""
+        SELECT ID, name
+        FROM department
+        ORDER BY name
+    """)
+    departments = cursor.fetchall()
+
+    cursor.execute("""
+        SELECT ID, title
+        FROM course
+        ORDER BY ID
+    """)
+    courses = cursor.fetchall()
+
+    results = {}
+    selected_query = None
+
+    if request.method == "POST":
+        selected_query = request.form.get("query")
+
+        if selected_query == "avg_all_depts":
+            cursor.callproc("avgGradeForEachDept")
+
+            for result in cursor.stored_results():
+                results["avg_all_depts"] = result.fetchall()
+
+        elif selected_query == "avg_one_dept":
+            department = request.form["department"]
+            cursor.callproc("avgGradeForOneDept", (department,))
+
+            for result in cursor.stored_results():
+                results["avg_one_dept"] = result.fetchall()
+
+        elif selected_query == "count_all_depts":
+            cursor.callproc("countForAllDepts")
+
+            for result in cursor.stored_results():
+                results["count_all_depts"] = result.fetchall()
+
+        elif selected_query == "count_one_dept":
+            department = request.form["department"]
+            cursor.callproc("countForOneDept", (department,))
+
+            for result in cursor.stored_results():
+                results["count_one_dept"] = result.fetchall()
+
+        elif selected_query == "best_worst":
+            semester = request.form["semester"]
+            year = request.form["year"]
+
+            cursor.callproc("bestAndWorstGrade", (semester, year))
+
+            for result in cursor.stored_results():
+                results["best_worst"] = result.fetchall()
+
+        elif selected_query == "current_students":
+            cursor.execute("""
+                SELECT
+                    student.dept_name as Department,
+                    COUNT(DISTINCT student.ID) AS `Currently Enrolled`
+                FROM takes
+                JOIN student ON student.ID = takes.stu_id
+                WHERE takes.academic_year = YEAR(CURRENT_DATE)
+                GROUP BY student.dept_name
+                ORDER BY student.dept_name
+            """)
+
+            results["current_students"] = cursor.fetchall()
+
+        elif selected_query == "current_students_one_dept":
+            department = request.form["department"]
+            cursor.execute("""
+                SELECT
+                    student.dept_name AS Department,
+                    COUNT(DISTINCT student.ID) AS `Currently Enrolled`
+                FROM takes
+                JOIN student ON student.ID = takes.stu_id
+                WHERE takes.academic_year = YEAR(CURRENT_DATE)
+                    AND student.dept_name = %s
+                GROUP BY student.dept_name
+            """, (department,))
+
+            results["current_students_one_dept"] = cursor.fetchall()
+
+        elif selected_query == "avg_class_semesters":
+            course_id = request.form["course_id"]
+
+            start_semester = request.form["start_semester"]
+            start_year = int(request.form["start_year"])
+
+            end_semester = request.form["end_semester"]
+            end_year = int(request.form["end_year"])
+
+            semesters = ["Spring", "Summer", "Fall"]
+
+            semester_averages = []
+
+            current_year = start_year
+            current_semester = start_semester
+
+            while (current_year, semesters.index(current_semester)) <= (end_year, semesters.index(end_semester)):
+                cursor.callproc(
+                    "avgGradeBySem",
+                    (course_id, current_semester, current_year)
+                )
+
+                for result in cursor.stored_results():
+                    average = result.fetchone()
+
+                    if average:
+                        grade = list(average.values())[0]
+
+                        if grade is not None:
+                            semester_averages.append(float(grade))
+                
+                semester_index = semesters.index(current_semester) + 1
+
+                if semester_index == len(semesters):
+                    current_semester = semesters[0]
+                    current_year += 1
+                else:
+                    current_semester = semesters[semester_index]
+
+            if semester_averages:
+                results["avg_class_semesters"] = {
+                    "course_id": course_id,
+                    "average_grade": sum(semester_averages) / len(semester_averages),
+                    "semesters_counted": len(semester_averages)  
+                } 
+            else:
+                results["avg_class_semesters"] = None
+
+    cursor.close()
+    connection.close()
+
+    return render_template(
+        "admin/additional_queries.html",
+        departments=departments,
+        courses=courses,
+        results=results,
+        selected_query=selected_query
     )
 
 if __name__ == "__main__":

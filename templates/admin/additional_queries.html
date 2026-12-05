@@ -1,0 +1,300 @@
+<!--
+
+Database Project Phase 2
+additional_queries/additional_queries.html
+
+-->
+
+
+<!--
+Database Project Phase 2
+additional_queries/additional_queries.html
+-->
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Additional Queries</title>
+
+    <style>
+        form {
+            margin: 10px 0;
+        }
+
+        select, input, button {
+            margin: 5px;
+        }
+
+        h2 {
+            margin-top: 25px;
+        }
+
+        table {
+            margin-top: 10px;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 8px 12px;
+            border: 1px solid #ccc;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Additional Database Queries</h1>
+
+    <p><a href="{{ url_for('admin_dashboard') }}">Back to Dashboard</a></p>
+
+    <hr>
+
+    <h2>1. Average Grade by Department</h2>
+
+    <form method="POST">
+        <input type="hidden" name="query" value="avg_all_depts">
+        <button type="submit">Show All Departments</button>
+    </form>
+
+    <form method="POST">
+        <input type="hidden" name="query" value="avg_one_dept">
+
+        <label>Select Department:</label>
+        <select name="department" required>
+            {% for department in departments %}
+                <option value="{{ department.name }}">{{ department.name }}</option>
+            {% endfor %}
+        </select>
+
+        <button type="submit">Show Department Average</button>
+    </form>
+
+    {% if results.get('avg_all_depts') %}
+        <h3>Average Grades for All Departments</h3>
+        <table>
+            <tr>
+                <th>Department</th>
+                <th>Average Grade</th>
+            </tr>
+            {% for row in results['avg_all_depts'] %}
+                <tr>
+                    <td>{{ row['Department Name'] }}</td>
+                    <td>{{ row['Average Grade'] }}</td>
+                </tr>
+            {% endfor %}
+        </table>
+    {% endif %}
+
+    {% if results.get('avg_one_dept') %}
+        <h3>Selected Department Average</h3>
+        <table>
+            <tr>
+                <th>Department</th>
+                <th>Average Grade</th>
+            </tr>
+            {% for row in results['avg_one_dept'] %}
+                <tr>
+                    <td>{{ row['Department Name'] }}</td>
+                    <td>{{ row['Average Grade'] }}</td>
+                </tr>
+            {% endfor %}
+        </table>
+    {% endif %}
+
+    <hr>
+
+<h2>2. Average Grade of a Class Across Semesters</h2>
+
+<form method="POST">
+    <input type="hidden" name="query" value="avg_class_semesters">
+
+    <label>Course:</label>
+    <select name="course_id" required>
+        {% for course in courses %}
+            <option value="{{ course.ID }}">{{ course.ID }} - {{ course.title }}</option>
+        {% endfor %}
+    </select>
+
+    <br>
+
+    <label>Starting Semester:</label>
+    <select name="start_semester" required>
+        <option value="Spring">Spring</option>
+        <option value="Summer">Summer</option>
+        <option value="Fall">Fall</option>
+    </select>
+
+    <label>Starting Year:</label>
+    <input type="number" name="start_year" min="2000" max="2100" required>
+
+    <br>
+
+    <label>Ending Semester:</label>
+    <select name="end_semester" required>
+        <option value="Spring">Spring</option>
+        <option value="Summer">Summer</option>
+        <option value="Fall" selected>Fall</option>
+    </select>
+
+    <label>Ending Year:</label>
+    <input type="number" name="end_year" min="2000" max="2100" required>
+
+    <br>
+
+    <button type="submit">Calculate Average Grade</button>
+</form>
+
+{% if results.get('avg_class_semesters') %}
+    <h3>Average Grade Result</h3>
+    <p>Course: {{ results['avg_class_semesters']['course_id'] }}</p>
+    <p>Average Grade: {{ "%.2f"|format(results['avg_class_semesters']['average_grade']) }}%</p>
+    <p>Semesters Included: {{ results['avg_class_semesters']['semesters_counted'] }}</p>
+{% elif selected_query == 'avg_class_semesters' %}
+    <p>No graded records were found for that course and semester range.</p>
+{% endif %}
+
+    <hr>
+
+    <h2>3. Best and Worst Performing Classes</h2>
+
+    <form method="POST">
+        <input type="hidden" name="query" value="best_worst">
+
+        <label>Semester:</label>
+        <select name="semester" required>
+            <option value="Fall">Fall</option>
+            <option value="Spring">Spring</option>
+            <option value="Summer">Summer</option>
+        </select>
+
+        <label>Year:</label>
+        <input type="number" name="year" min="2000" max="2100" required>
+
+        <button type="submit">Find Best and Worst Classes</button>
+    </form>
+
+    {% if results.get('best_worst') %}
+        <table>
+            {% for row in results['best_worst'] %}
+                <tr>
+                    {% for key, value in row.items() %}
+                        <th>{{ key }}</th>
+                        <td>{{ value }}</td>
+                    {% endfor %}
+                </tr>
+            {% endfor %}
+        </table>
+    {% endif %}
+
+    <hr>
+
+    <h2>4. Total Students by Department</h2>
+
+    <form method="POST">
+        <input type="hidden" name="query" value="count_all_depts">
+        <button type="submit">Show All Departments</button>
+    </form>
+
+    <form method="POST">
+        <input type="hidden" name="query" value="count_one_dept">
+
+        <label>Select Department:</label>
+        <select name="department" required>
+            {% for department in departments %}
+                <option value="{{ department.name }}">{{ department.name }}</option>
+            {% endfor %}
+        </select>
+
+        <button type="submit">Show Department Count</button>
+    </form>
+
+    {% if results.get('count_all_depts') %}
+        <table>
+            <tr>
+                <th>Department</th>
+                <th>All-Time Count</th>
+            </tr>
+            {% for row in results['count_all_depts'] %}
+                <tr>
+                    <td>{{ row['Department Name'] }}</td>
+                    <td>{{ row['All-Time Count'] }}</td>
+                </tr>
+            {% endfor %}
+        </table>
+    {% endif %}
+
+    {% if results.get('count_one_dept') %}
+        <table>
+            <tr>
+                <th>Department</th>
+                <th>All-Time Count</th>
+            </tr>
+            {% for row in results['count_one_dept'] %}
+                <tr>
+                    <td>{{ row['Department Name'] }}</td>
+                    <td>{{ row['All-Time Count'] }}</td>
+                </tr>
+            {% endfor %}
+        </table>
+    {% endif %}
+
+    <hr>
+
+    <h2>5. Currently Enrolled Students by Department</h2>
+
+    <form method="POST">
+        <input type="hidden" name="query" value="current_students">
+        <button type="submit">Show All Departments</button>
+    </form>
+
+    <form method="POST">
+        <input type="hidden" name="query" value="current_students_one_dept">
+
+        <label>Select Department:</label>
+        <select name="department" required>
+            {% for department in departments %}
+                <option value="{{ department.name }}">{{ department.name }}</option>
+            {% endfor %}
+        </select>
+
+        <button type="submit">Show Department Count</button>
+    </form>
+
+    {% if results.get('current_students') %}
+        <h3>Currently Enrolled Students in All Departments</h3>
+        <table>
+            <tr>
+                {% for key in results['current_students'][0].keys() %}
+                    <th>{{ key }}</th>
+                {% endfor %}
+            </tr>
+            {% for row in results['current_students'] %}
+                <tr>
+                    {% for value in row.values() %}
+                        <td>{{ value }}</td>
+                    {% endfor %}
+                </tr>
+            {% endfor %}
+        </table>
+    {% endif %}
+
+    {% if results.get('current_students_one_dept') %}
+        <h3>Selected Department Enrollment</h3>
+        <table>
+            <tr>
+                {% for key in results['current_students_one_dept'][0].keys() %}
+                    <th>{{ key }}</th>
+                {% endfor %}
+            </tr>
+            {% for row in results['current_students_one_dept'] %}
+                <tr>
+                    {% for value in row.values() %}
+                        <td>{{ value }}</td>
+                    {% endfor %}
+                </tr>
+            {% endfor %}
+        </table>
+    {% endif %}
+
+</body>
+</html>
