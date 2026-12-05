@@ -1,0 +1,77 @@
+<!--
+
+Database Project Phase 2
+student/grades.html
+
+-->
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Check Final Grades</title>
+</head>
+<body>
+    <h1>Check Final Grades</h1>
+
+    <p><a href="{{ url_for('student_dashboard') }}">Back to Dashboard</a></p>
+
+    <h2>Select Semester</h2>
+
+    <form method="POST" action="{{ url_for('student_grades') }}">
+        <label for="semester">Semester:</label>
+        <select name="semester" id="semester" required>
+            <option value="">Select Semester</option>
+            <option value="Fall" {% if semester == 'Fall' %}selected{% endif %}>Fall</option>
+            <option value="Spring" {% if semester == 'Spring' %}selected{% endif %}>Spring</option>
+            <option value="Summer" {% if semester == 'Summer' %}selected{% endif %}>Summer</option>
+        </select>
+
+        <label for="academic_year">Academic Year:</label>
+        <input
+            type="number"
+            name="academic_year"
+            id="academic_year"
+            min="2000"
+            max="2100"
+            value="{{ academic_year if academic_year else '' }}"
+            required
+        >
+
+        <button type="submit">Check Grades</button>
+    </form>
+
+    {% if semester and academic_year %}
+        <h2>{{ semester }} {{ academic_year }} Grades</h2>
+
+        {% if grades %}
+            <table border="1" cellpadding="8">
+                <tr>
+                    <th>Course ID</th>
+                    <th>Section</th>
+                    <th>Letter Grade</th>
+                    <th>Percentage</th>
+                    <th>Status</th>
+                </tr>
+
+                {% for grade in grades %}
+                    <tr>
+                        <td>{{ grade.course_id }}</td>
+                        <td>{{ grade.sec_id }}</td>
+                        <td>{{ grade.letter_grade if grade.letter_grade else 'Not yet graded' }}</td>
+                        <td>
+                            {% if grade.percent_grade is not none %}
+                                {{ grade.percent_grade }}%
+                            {% else %}
+                                Not available
+                            {% endif %}
+                        </td>
+                        <td>{{ grade.grade_status if grade.grade_status else 'Pending' }}</td>
+                    </tr>
+                {% endfor %}
+            </table>
+        {% else %}
+            <p>No course records found for {{ semester }} {{ academic_year }}.</p>
+        {% endif %}
+    {% endif %}
+</body>
+</html>

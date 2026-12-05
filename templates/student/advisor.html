@@ -1,0 +1,40 @@
+<!--
+
+Database Project Phase 2
+student/advisor.html
+
+-->
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Check Advisor Information</title>
+</head>
+<body>
+    <h1>My Advisor Information</h1>
+
+    <p><a href="{{ url_for('student_dashboard') }}">Back to Dashboard</a></p>
+
+    {% if advisors %}
+        <table border="1" cellpadding="8">
+            <tr>
+                <th>Advisor ID</th>
+                <th>Username</th>
+                <th>First Name</th>
+                <th>Last Name</th>
+            </tr>
+
+            {% for advisor in advisors %}
+                <tr>
+                    <td>{{ advisor['Advisor ID'] }}</td>
+                    <td>{{ advisor['Advisor Username'] }}</td>
+                    <td>{{ advisor['Advisor First Name'] }}</td>
+                    <td>{{ advisor['Advisor Last Name'] }}</td>
+                </tr>
+            {% endfor %}
+        </table>
+    {% else %}
+        <p>You do not currently have an assigned advisor.</p>
+    {% endif %}
+</body>
+</html>

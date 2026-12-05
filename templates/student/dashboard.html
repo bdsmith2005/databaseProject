@@ -18,25 +18,24 @@ student/dashboard.html
 
         <h2>Course Registration</h2>
         <ul>
-            <li><a href = "#">Register for Classes</a></li>
-            <li><a href = "#">Drop Classes</a></li>
+            <a href = "{{ url_for('manage_classes') }}">Manage Classes</a>
         </ul>
 
         <h2>Academic Information</h2>
         <ul>
-            <li><a href = "#">Check Final Grades</a></li>
-            <li><a href = "#">Check Courses by Semester</a></li>
-            <li><a href = "#">Check Section Information</a></li>
+            <li><a href = "{{ url_for('student_grades') }}">Check Final Grades</a></li>
+            <li><a href = "{{ url_for('student_courses') }}">Check Courses by Semester</a></li>
+            <li><a href = "{{ url_for('student_section_info') }}">Check Section Information</a></li>
         </ul>
 
         <h2>Advising</h2>
         <ul>
-            <li><a href = "#">Check Advisor Information</a></li>
+            <li><a href = "{{ url_for('student_advisor') }}">Check Advisor Information</a></li>
         </ul>
         
         <h2>Account Information</h2>
         <ul>
-            <li><a href = "#">Modify Personal Information</a></li>
+            <li><a href = "{{ url_for('student_personal_info') }}">Modify Personal Information</a></li>
         </ul>
 
         <br>

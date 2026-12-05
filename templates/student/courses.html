@@ -1,0 +1,73 @@
+<!--
+
+Database Project Phase 2
+student/courses.html
+
+-->
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Check Courses by Semester</title>
+</head>
+<body>
+    <h1>Check Courses by Semester</h1>
+
+    <p><a href="{{ url_for('student_dashboard') }}">Back to Dashboard</a></p>
+
+    <h2>Select Semester</h2>
+
+    <form method="POST" action="{{ url_for('student_courses') }}">
+        <label for="semester">Semester:</label>
+        <select name="semester" id="semester" required>
+            <option value="">Select Semester</option>
+            <option value="Fall" {% if semester == 'Fall' %}selected{% endif %}>Fall</option>
+            <option value="Spring" {% if semester == 'Spring' %}selected{% endif %}>Spring</option>
+            <option value="Summer" {% if semester == 'Summer' %}selected{% endif %}>Summer</option>
+        </select>
+
+        <label for="academic_year">Academic Year:</label>
+        <input
+            type="number"
+            name="academic_year"
+            id="academic_year"
+            min="2000"
+            max="2100"
+            value="{{ academic_year if academic_year else '' }}"
+            required
+        >
+
+        <button type="submit">Check Courses</button>
+    </form>
+
+    {% if semester and academic_year %}
+        <h2>{{ semester }} {{ academic_year }} Courses</h2>
+
+        {% if courses %}
+            <table border="1" cellpadding="8">
+                <tr>
+                    <th>Course ID</th>
+                    <th>Course Title</th>
+                    <th>Section</th>
+                    <th>Semester</th>
+                    <th>Academic Year</th>
+                    <th>Enrollment Status</th>
+                </tr>
+
+                {% for course in courses %}
+                    <tr>
+                        <td>{{ course.course_id }}</td>
+                        <td>{{ course.title }}</td>
+                        <td>{{ course.sec_id }}</td>
+                        <td>{{ course.semester }}</td>
+                        <td>{{ course.academic_year }}</td>
+                        <td>{{ course.enrollment_status }}</td>
+                    </tr>
+                {% endfor %}
+            </table>
+        {% else %}
+            <p>You are not registered for any courses during {{ semester }} {{ academic_year }}.</p>
+        {% endif %}
+    {% endif %}
+</body>
+</html>

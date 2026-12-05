@@ -16,9 +16,9 @@ app.secret_key = "phase2_secret_key"
 db_config = {
     "host": "dbdev.cs.kent.edu",
     "port": "3306",
-    "user": "...",
-    "password": "...",
-    "database": "..."
+    "user": "bsmit283",
+    "password": "9bLMd9mf",
+    "database": "bsmit283"
 }
 
 def get_db_connection():
@@ -744,6 +744,402 @@ def logout():
     session.clear()
     return redirect(url_for("login"))
 
+#### End of the Administrator Code ####
+#### Start of Student code         ####
+
+# Allows students to register for and drop course sections
+@app.route("/student/manage-classes/", methods=["GET", "POST"])
+def manage_classes():
+    if session.get("permLevel") != 1:
+        return redirect(url_for("login"))
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    student_id = session.get("user_id")
+    message = None
+
+    if request.method == "POST":
+        action = request.form["action"]
+        course_id = request.form["course_id"]
+        sec_id = request.form["sec_id"]
+        semester = request.form["semester"]
+        academic_year = request.form["academic_year"]
+
+        if action == "register":
+            cursor.execute("""
+                SELECT c.title
+                FROM section s
+                JOIN course c ON s.course_id = c.ID
+                WHERE s.course_id = %s
+                  AND s.sec_id = %s
+                  AND s.semester = %s
+                  AND s.academic_year = %s
+                LIMIT 1
+            """, (course_id, sec_id, semester, academic_year))
+
+            course = cursor.fetchone()
+
+            if not course:
+                message = "The selected section does not exist."
+
+            else:
+                cursor.execute("""
+                    SELECT *
+                    FROM takes
+                    WHERE stu_id = %s
+                      AND course_id = %s
+                      AND sec_id = %s
+                      AND semester = %s
+                      AND academic_year = %s
+                    LIMIT 1
+                """, (
+                    student_id,
+                    course_id,
+                    sec_id,
+                    semester,
+                    academic_year
+                ))
+
+                existing = cursor.fetchone()
+
+                if existing:
+                    message = "You are already registered for this section."
+
+                else:
+                    cursor.callproc("stuEnrollClass", (
+                        student_id,
+                        course_id,
+                        sec_id,
+                        semester,
+                        academic_year
+                    ))
+
+                    connection.commit()
+                    message = f"Successfully registered for {course_id} - {course['title']} (Section {sec_id})!"
+
+        elif action == "drop":
+            cursor.execute(
+                "SELECT title FROM course WHERE ID = %s",
+                (course_id,)
+            )
+            course = cursor.fetchone()
+
+            cursor.callproc("stuDropClass", (
+                student_id,
+                course_id,
+                sec_id,
+                semester,
+                academic_year
+            ))
+
+            connection.commit()
+
+            if course:
+                message = f"Successfully dropped {course_id} - {course['title']} (Section {sec_id})!"
+            else:
+                message = "Successfully dropped the section."
+
+    # Get all available sections
+    cursor.execute("""
+        SELECT
+            s.course_id,
+            c.title,
+            s.sec_id,
+            s.semester,
+            s.academic_year,
+            GROUP_CONCAT(DISTINCT s.day ORDER BY s.day SEPARATOR ', ') AS days
+        FROM section s
+        JOIN course c ON s.course_id = c.ID
+        GROUP BY
+            s.course_id,
+            c.title,
+            s.sec_id,
+            s.semester,
+            s.academic_year
+        ORDER BY s.academic_year, s.semester, s.course_id, s.sec_id
+    """)
+
+    available_sections = cursor.fetchall()
+
+    # Get the student's registered sections
+    cursor.execute("""
+        SELECT
+            t.course_id,
+            c.title,
+            t.sec_id,
+            t.semester,
+            t.academic_year,
+            GROUP_CONCAT(DISTINCT s.day ORDER BY s.day SEPARATOR ', ') AS days
+        FROM takes t
+        JOIN course c ON t.course_id = c.ID
+        LEFT JOIN section s
+            ON t.course_id = s.course_id
+            AND t.sec_id = s.sec_id
+            AND t.semester = s.semester
+            AND t.academic_year = s.academic_year
+        WHERE t.stu_id = %s
+        GROUP BY
+            t.course_id,
+            c.title,
+            t.sec_id,
+            t.semester,
+            t.academic_year
+        ORDER BY t.academic_year, t.semester, t.course_id, t.sec_id
+    """, (student_id,))
+
+    registered_sections = cursor.fetchall()
+
+    cursor.close()
+    connection.close()
+
+    return render_template(
+        "student/manageClasses.html",
+        available_sections=available_sections,
+        registered_sections=registered_sections,
+        message=message
+    )
+
+# Allows students to check their final grades
+@app.route("/student/grades/", methods=["GET", "POST"])
+def student_grades():
+    if session.get("permLevel") != 1:
+        return redirect(url_for("login"))
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    student_id = session.get("user_id")
+    grades = []
+    semester = None
+    academic_year = None
+
+    if request.method == "POST":
+        semester = request.form["semester"]
+        academic_year = request.form["academic_year"]
+
+        cursor.callproc("stuCheckCourses", (
+            student_id,
+            semester,
+            academic_year
+        ))
+
+        for result in cursor.stored_results():
+            grades = result.fetchall()
+
+    cursor.close()
+    connection.close()
+
+    return render_template(
+        "student/grades.html",
+        grades=grades,
+        semester=semester,
+        academic_year=academic_year
+    )
+
+# Allows students to check their courses by semester and status
+@app.route("/student/courses/", methods=["GET", "POST"])
+def student_courses():
+    if session.get("permLevel") != 1:
+        return redirect(url_for("login"))
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    student_id = session.get("user_id")
+    courses = []
+    semester = None
+    academic_year = None
+
+    if request.method == "POST":
+        semester = request.form["semester"]
+        academic_year = request.form["academic_year"]
+
+        cursor.execute("""
+            SELECT
+                t.course_id,
+                c.title,
+                t.sec_id,
+                t.semester,
+                t.academic_year,
+                CASE
+                    WHEN t.grade_status = 'FINAL' THEN 'Completed'
+                    ELSE 'In Progress'
+                END AS enrollment_status
+            FROM takes t
+            JOIN course c ON t.course_id = c.ID
+            WHERE t.stu_id = %s
+            AND t.semester = %s
+            AND t.academic_year = %s
+            ORDER BY t.course_id, t.sec_id
+        """, (student_id, semester, academic_year))
+
+        courses = cursor.fetchall()
+
+    cursor.close()
+    connection.close()
+
+    return render_template(
+        "student/courses.html",
+        courses=courses,
+        semester=semester,
+        academic_year=academic_year
+    )
+
+# Allows students to check section information
+@app.route("/student/section-info/", methods=["GET", "POST"])
+def student_section_info():
+    if session.get("permLevel") != 1:
+        return redirect(url_for("login"))
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    sections = []
+    section_info = []
+    instructor_name = None
+    selected_section = None
+
+    # Get all available sections
+    cursor.execute("""
+        SELECT
+            s.course_id,
+            c.title,
+            s.sec_id,
+            s.semester,
+            s.academic_year
+        FROM section s
+        JOIN course c ON s.course_id = c.ID
+        GROUP BY
+            s.course_id,
+            c.title,
+            s.sec_id,
+            s.semester,
+            s.academic_year
+        ORDER BY s.academic_year, s.semester, s.course_id, s.sec_id
+    """)
+
+    sections = cursor.fetchall()
+
+    if request.method == "POST":
+        course_id = request.form["course_id"]
+        sec_id = request.form["sec_id"]
+        semester = request.form["semester"]
+        academic_year = request.form["academic_year"]
+
+        selected_section = {
+            "course_id": course_id,
+            "sec_id": sec_id,
+            "semester": semester,
+            "academic_year": academic_year
+        }
+
+        cursor.callproc("getSecInfo", (
+            course_id,
+            sec_id,
+            semester,
+            academic_year
+        ))
+
+        for result in cursor.stored_results():
+            section_info = result.fetchall()
+
+        if section_info and section_info[0]["instructor_id"]:
+            cursor.execute("""
+                SELECT first_name, last_name
+                FROM instructor
+                WHERE ID = %s
+            """, (section_info[0]["instructor_id"],))
+
+            instructor = cursor.fetchone()
+
+            if instructor:
+                instructor_name = (
+                    instructor["first_name"] + " " +
+                    instructor["last_name"]
+                )
+
+    cursor.close()
+    connection.close()
+
+    return render_template(
+        "student/sectionInfo.html",
+        sections=sections,
+        section_info=section_info,
+        instructor_name=instructor_name,
+        selected_section=selected_section
+    )
+
+# Allows students to check their advisor information
+@app.route("/student/advisor/", methods=["GET"])
+def student_advisor():
+    if session.get("permLevel") != 1:
+        return redirect(url_for("login"))
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    student_id = session.get("user_id")
+    advisors = []
+
+    cursor.callproc("checkMyAdvisorInfo", (student_id,))
+
+    for result in cursor.stored_results():
+        advisors = result.fetchall()
+
+    cursor.close()
+    connection.close()
+
+    return render_template(
+        "student/advisor.html",
+        advisors=advisors
+    )
+
+# Allows students to modify their personal information
+@app.route("/student/personal-info/", methods=["GET", "POST"])
+def student_personal_info():
+    if session.get("permLevel") != 1:
+        return redirect(url_for("login"))
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    student_id = session.get("user_id")
+    message = None
+
+    if request.method == "POST":
+        first_name = request.form["first_name"]
+        last_name = request.form["last_name"]
+
+        cursor.callproc("changePIIstudent", (
+            student_id,
+            first_name,
+            last_name
+        ))
+
+        connection.commit()
+
+        session["first_name"] = first_name
+        session["last_name"] = last_name
+
+        message = "Personal information updated successfully."
+
+    cursor.execute("""
+        SELECT ID, first_name, last_name
+        FROM student
+        WHERE ID = %s
+    """, (student_id,))
+
+    student = cursor.fetchone()
+
+    cursor.close()
+    connection.close()
+
+    return render_template(
+        "student/personalInfo.html",
+        student=student,
+        message=message
+    )
 
 if __name__ == "__main__":
     app.run(port = 5000, debug = True)

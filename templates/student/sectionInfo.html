@@ -1,0 +1,89 @@
+<!--
+
+Database Project Phase 2
+student/sectionInfo.html
+
+-->
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Check Section Information</title>
+</head>
+<body>
+    <h1>Check Section Information</h1>
+
+    <p><a href="{{ url_for('student_dashboard') }}">Back to Dashboard</a></p>
+
+    <h2>Select a Section</h2>
+
+    <form method="POST" action="{{ url_for('student_section_info') }}">
+        <label for="course_id">Section:</label>
+
+        <select name="course_id" id="course_id" required>
+            <option value="">Select a Section</option>
+
+            {% for section in sections %}
+                <option
+                    value="{{ section.course_id }}"
+                    data-sec="{{ section.sec_id }}"
+                    data-semester="{{ section.semester }}"
+                    data-year="{{ section.academic_year }}"
+                >
+                    {{ section.course_id }} - {{ section.title }}
+                    (Section {{ section.sec_id }}, {{ section.semester }} {{ section.academic_year }})
+                </option>
+            {% endfor %}
+        </select>
+
+        <input type="hidden" name="sec_id" id="sec_id">
+        <input type="hidden" name="semester" id="semester">
+        <input type="hidden" name="academic_year" id="academic_year">
+
+        <button type="submit">View Section Information</button>
+    </form>
+
+    {% if selected_section %}
+        <h2>Section Details</h2>
+
+        {% if section_info %}
+            <p><strong>Course ID:</strong> {{ selected_section.course_id }}</p>
+            <p><strong>Section:</strong> {{ selected_section.sec_id }}</p>
+            <p><strong>Semester:</strong> {{ selected_section.semester }}</p>
+            <p><strong>Academic Year:</strong> {{ selected_section.academic_year }}</p>
+
+            <table border="1" cellpadding="8">
+                <tr>
+                    <th>Meeting Day</th>
+                    <th>Start Time</th>
+                    <th>End Time</th>
+                    <th>Building</th>
+                    <th>Instructor</th>
+                </tr>
+
+                {% for meeting in section_info %}
+                    <tr>
+                        <td>{{ meeting.day if meeting.day else 'Not assigned' }}</td>
+                        <td>{{ meeting.start_time if meeting.start_time else 'Not assigned' }}</td>
+                        <td>{{ meeting.end_time if meeting.end_time else 'Not assigned' }}</td>
+                        <td>{{ meeting.building if meeting.building else 'Not assigned' }}</td>
+                        <td>{{ instructor_name if instructor_name else 'Not assigned' }}</td>
+                    </tr>
+                {% endfor %}
+            </table>
+        {% else %}
+            <p>No information was found for this section.</p>
+        {% endif %}
+    {% endif %}
+
+    <script>
+        document.querySelector("form").addEventListener("submit", function () {
+            const selected = document.getElementById("course_id").selectedOptions[0];
+
+            document.getElementById("sec_id").value = selected.dataset.sec;
+            document.getElementById("semester").value = selected.dataset.semester;
+            document.getElementById("academic_year").value = selected.dataset.year;
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!--
+
+Database Project Phase 2
+student/register.html
+
+-->
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Manage Classes</title>
+</head>
+<body>
+    <h1>Manage Classes</h1>
+
+    <a href="{{ url_for('student_dashboard') }}">Back to Dashboard</a>
+
+    <hr>
+
+    {% if message %}
+        <p>{{ message }}</p>
+    {% endif %}
+
+    <h2>My Registered Classes</h2>
+
+    {% if registered_sections %}
+    <table border="1" cellpadding="8">
+        <tr>
+            <th>Course ID</th>
+            <th>Course Title</th>
+            <th>Section ID</th>
+            <th>Semester</th>
+            <th>Academic Year</th>
+            <th>Meeting Days</th>
+            <th>Action</th>
+        </tr>
+
+        {% for section in registered_sections %}
+        <tr>
+            <td>{{ section.course_id }}</td>
+            <td>{{ section.title }}</td>
+            <td>{{ section.sec_id }}</td>
+            <td>{{ section.semester }}</td>
+            <td>{{ section.academic_year }}</td>
+            <td>{{ section.days or "N/A" }}</td>
+            <td>
+                <form method="POST">
+                    <input type="hidden" name="action" value="drop">
+                    <input type="hidden" name="course_id" value="{{ section.course_id }}">
+                    <input type="hidden" name="sec_id" value="{{ section.sec_id }}">
+                    <input type="hidden" name="semester" value="{{ section.semester }}">
+                    <input type="hidden" name="academic_year" value="{{ section.academic_year }}">
+
+                    <button type="submit">Drop</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+        <p>You are not currently registered for any classes.</p>
+    {% endif %}
+
+    <hr>
+
+    <h2>Available Sections</h2>
+
+    {% if available_sections %}
+    <table border="1" cellpadding="8">
+        <tr>
+            <th>Course ID</th>
+            <th>Course Title</th>
+            <th>Section ID</th>
+            <th>Semester</th>
+            <th>Academic Year</th>
+            <th>Meeting Days</th>
+            <th>Action</th>
+        </tr>
+
+        {% for section in available_sections %}
+        <tr>
+            <td>{{ section.course_id }}</td>
+            <td>{{ section.title }}</td>
+            <td>{{ section.sec_id }}</td>
+            <td>{{ section.semester }}</td>
+            <td>{{ section.academic_year }}</td>
+            <td>{{ section.days }}</td>
+            <td>
+                <form method="POST">
+                    <input type="hidden" name="action" value="register">
+                    <input type="hidden" name="course_id" value="{{ section.course_id }}">
+                    <input type="hidden" name="sec_id" value="{{ section.sec_id }}">
+                    <input type="hidden" name="semester" value="{{ section.semester }}">
+                    <input type="hidden" name="academic_year" value="{{ section.academic_year }}">
+
+                    <button type="submit">Register</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+        <p>There are no available sections.</p>
+    {% endif %}
+
+</body>
+</html>
