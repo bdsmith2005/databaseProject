@@ -17,8 +17,8 @@ db_config = {
     "host": "dbdev.cs.kent.edu",
     "port": "3306",
     "user": "bsmit283",
-    "password": "password",
-    "database": "database"
+    "password": "9bLMd9mf",
+    "database": "bsmit283"
 }
 
 def get_db_connection():
@@ -863,22 +863,16 @@ def instructor_grades_page(mode):
                             selected_section["academic_year"]
                         )
                     )
-                    enrollment = cursor.fetchone()
-
-                    if not enrollment:
-                        message = ("The student is not eligible for this grade operation.")
+                    if cursor.rowcount == 0:
+                        message = "The student is not eligible for this grade operation."
                     else:
-                        cursor.execute("""
-                            UPDATE takes
-                            SET letter_grade = %s, percent_grade = %s, grade_status = 'FINAL'
-                            WHERE stu_id = %s AND course_id = %s AND sec_id = %s AND semester = %s AND academic_year = %s"""
-                            + status_condition,
-                            (letter_grade, percent_grade, student_id, selected_section["course_id"], selected_section["sec_id"], selected_section["semester"], selected_section["academic_year"]))
                         connection.commit()
+
                         if mode == "submit":
                             message = "Grade submitted successfully."
                         else:
                             message = "Grade changed successfully."
+
             except(ValueError, KeyError):
                 message = "please enter valid grade information."
                 selected_section = None
