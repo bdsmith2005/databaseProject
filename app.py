@@ -1205,6 +1205,106 @@ def instructor_prerequisites():
         message=message
     )
 
+@app.route("/instructor/sections/", methods = ["GET", "POST"])
+def instructor_sections():
+    if session.get("permLevel") != 2:
+        return redirect(url_for("login"))
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    instructor_id = session.get("user_id")
+    sections = []
+    message = None
+    semester = ""
+    academic_year = ""
+
+    if request.method == "POST":
+        semester = request.form.get("semester", "")
+        academic_year = request.form.get("academic_year", "")
+
+        if semester not in ["Fall", "Spring", "Summer"]:
+            message = "please select a valid semester"
+        else:
+            try:
+                academic_year = int(academic_year)
+
+                cursor.execute("""
+                        SELECT
+                            s.course_id,
+                            c.title,
+                            s.sec_id,
+                            s.semester,
+                            s.academic_year,
+                            GROUP_CONCAT(
+                                DISTINCT s.day
+                                ORDER BY FIELD(s.day, 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun')
+                                SEPARATOR ', '
+                                )
+                            AS meeting_days, s.start_time, s.end_time, s.building, s.room_number
+                        FROM section s
+                        JOIN course c ON s.course_id = c.ID
+                        WHERE s.instructor_id = %s
+                        AND s.semester = %s
+                        AND s.academic_year = %s
+                        GROUP BY
+                            s.course_id, c.title, s.sec_id, s.semester, s.academic_year, s.start_time, s.end_time, s.building, s.room_number
+                        ORDER BY s.course_id, s.sec_id""",
+                        (instructor_id, semester, academic_year))
+                sections = cursor.fetchall()
+
+                if not sections:
+                    message = "you are not teaching any sections during that semester"
+            except ValueError:
+                message = "please enter a valid academic year"
+
+    cursor.close()
+    connection.close()
+
+    return render_template("instructor/sections.html", sections=sections, message=message, semester=semester, academic_year=academic_year)
+
+@app.route("/instructor/personal-info/", methods = ["GET", "POST"])
+def instructor_personal_info():
+    if session.get("permLevel") != 2:
+        return redirect(url_for("login"))
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    instructor_id = session.get("user_id")
+    message = None
+    if request.method == "POST":
+        first_name = request.form.get("first_name", "").strip()
+        last_name = request.form.get("last_name", "").strip()
+
+        if not first_name or not last_name:
+            message = "please enter both your first and last name"
+        else:
+            try:
+                cursor.callproc("changePIIinstructor", [instructor_id, first_name, last_name])
+                connection.commit()
+
+                session["first_name"] = first_name
+                session["last_name"] = last_name
+
+                message = "personal information upadted successfully"
+
+            except Exception as e:
+                connection.rollback()
+                message = f"error updating personal information: {e}"
+
+    cursor.execute("""
+            SELECT ID, first_name, last_name
+            FROM instructor WHERE ID = %s""",
+            (instructor_id,))
+
+    instructor = cursor.fetchone()
+
+    cursor.close()
+    connection.close()
+
+    return render_template("instructor/personal_info.html", instructor=instructor, message=message)
+
 
 #### End of the Instructor Code    ####
 #### Start of Student code         ####

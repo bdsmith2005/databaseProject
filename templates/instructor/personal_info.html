@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Modify Personal Information</title>
+    </head>
+
+    <body>
+        <h1>Modify Personal Information</h1>
+
+        {% if message %}
+            <p>{{ message }}</p>
+        {% endif %}
+
+        <form method="POST">
+            <label for="first_name">First Name:</label>
+            <input
+                type="text"
+                id="first_name"
+                name="first_name"
+                value="{{ instructor.first_name }}"
+                required
+            >
+
+            <br><br>
+
+            <label for="last_name">Last Name:</label>
+            <input
+                type="text"
+                id="last_name"
+                name="last_name"
+                value="{{ instructor.last_name }}"
+                required
+            >
+
+            <br><br>
+
+            <button type="submit">Update Information</button>
+        </form>
+
+        <br>
+
+        <a href="{{ url_for('instructor_dashboard') }}">
+            Back to Instructor Dashboard
+        </a>
+    </body>
+</html>

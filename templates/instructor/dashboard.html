@@ -22,7 +22,7 @@ instructor/dashboard.html
             <li><a href = "{{ url_for('submit_grades') }}">Submit Grades</a></li>
             <li><a href = "{{ url_for('change_grades') }}">Change Grades</a></li>
             <li><a href = "{{ url_for('instructor_prerequisites') }}">Modify Course Prerequisites</a></li>
-            <li><a href = "#">Remove Student from Section</a></li>
+            <li><a href = "{{ url_for('instructor_roster') }}">Remove Student from Section</a></li>
         </ul>
 
         <h2>Student Advising</h2>
@@ -33,12 +33,12 @@ instructor/dashboard.html
         <h2>Section Information</h2>
         <ul>
             <li><a href = "{{ url_for('instructor_roster') }}">Check Section Roster</a></li>
-            <li><a href = "#">Check Sections by Semester</a></li>
+            <li><a href = "{{ url_for('instructor_sections') }}">Check Sections by Semester</a></li>
         </ul>
 
         <h2>Account Information</h2>
         <ul>
-            <li><a href = "#">Modify Personal Information</a></li>
+            <li><a href = "{{ url_for('instructor_personal_info') }}">Modify Personal Information</a></li>
         </ul>
 
         <br>
