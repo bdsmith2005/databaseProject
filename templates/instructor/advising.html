@@ -1,0 +1,78 @@
+
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Manage Advisees</title>
+    </head>
+
+    <body>
+        <h1>Manage Student Advisees</h1>
+
+        <a href="{{ url_for('instructor_dashboard') }}">Back to Dashboard</a>
+
+        {% if message %}
+            <p>{{ message }}</p>
+        {% endif %}
+
+        <h2>Add an Advisee</h2>
+
+        <form method="POST">
+            <input type="hidden" name="action" value="add_student">
+
+            <label for="student_id">Student ID:</label>
+            <input
+                type="number"
+                id="student_id"
+                name="student_id"
+                required
+            >
+
+            <button type="submit">Add Student</button>
+        </form>
+
+        <h2>Current Advisees</h2>
+
+        {% if advisees %}
+            <table border="1">
+                <tr>
+                    <th>Student ID</th>
+                    <th>First Name</th>
+                    <th>Last Name</th>
+                    <th>Department</th>
+                    <th>Action</th>
+                </tr>
+
+                {% for student in advisees %}
+                    <tr>
+                        <td>{{ student.ID }}</td>
+                        <td>{{ student.first_name }}</td>
+                        <td>{{ student.last_name }}</td>
+                        <td>{{ student.dept_name }}</td>
+                        <td>
+                            <form method="POST">
+                                <input
+                                    type="hidden"
+                                    name="action"
+                                    value="remove_student"
+                                >
+
+                                <input
+                                    type="hidden"
+                                    name="student_id"
+                                    value="{{ student.ID }}"
+                                >
+
+                                <button type="submit">
+                                    Remove
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </table>
+        {% else %}
+            <p>You currently have no advisees.</p>
+        {% endif %}
+
+    </body>
+</html>

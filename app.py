@@ -17,8 +17,8 @@ db_config = {
     "host": "dbdev.cs.kent.edu",
     "port": "3306",
     "user": "bsmit283",
-    "password": "9bLMd9mf",
-    "database": "bsmit283"
+    "password": "password",
+    "database": "database"
 }
 
 def get_db_connection():
@@ -1007,6 +1007,204 @@ def instructor_roster():
         students=students,
         message=message
     )
+
+#allows instructors to add and remove their students
+@app.route("/instructor/advising/", methods = ["GET", "POST"])
+def instructor_advising():
+    if session.get("permLevel") != 2:
+        return redirect(url_for("login"))
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    instructor_id = session.get("user_id")
+    message = None
+
+    if request.method == "POST":
+        action = request.form.get("action")
+
+        try:
+            student_id = int(request.form.get("student_id", ""))
+            #add stdnet as an advisee
+            if action == "add_student":
+                #make sure student exists
+                cursor.execute("""
+                    SELECT ID
+                    FROM student
+                    WHERE ID = %s""",
+                    (student_id,))
+
+                student = cursor.fetchone()
+
+                if not student:
+                    message = "No student was found with that ID."
+                else:
+                    #check whether this advising relationship already exists
+                    cursor.execute("""
+                    SELECT 1
+                    FROM advisor
+                    WHERE s_id = %s AND i_id = %s""", (student_id, instructor_id))
+
+                    existing = cursor.fetchone()
+
+                    if existing:
+                        message = "this student is already your advisee"
+                    else:
+                        cursor.execute("""
+                            INSERT INTO advisor (s_id, i_id)
+                            VALUES (%s, %s)""",
+                            (student_id, instructor_id))
+
+                        connection.commit()
+                        message = "student successfully added as an advisee"
+            #remove a student from this instructors advisee list
+            elif action == "remove_student":
+                cursor.execute("""
+                    DELETE FROM advisor
+                    WHERE s_id = %s AND i_id = %s""",
+                    (student_id, instructor_id))
+                if cursor.rowcount > 0:
+                    connection.commit()
+                    message = "student successfully removed from your advisee list"
+                else:
+                    message = "this student is not currently your advisee"
+        except ValueError:
+            message = "please enter a valid student ID"
+    #get this instructors current advisees
+    cursor.execute("""
+        SELECT s.ID, s.first_name, s.last_name, s.dept_name
+        FROM advisor a
+        JOIN student s ON a.s_id = s.ID
+        WHERE a.i_id = %s
+        ORDER BY s.last_name, s.first_name""",
+        (instructor_id,))
+    advisees = cursor.fetchall()
+
+    cursor.close()
+    connection.close()
+
+    return render_template(
+        "instructor/advising.html",
+        advisees=advisees,
+        message=message
+    )
+
+@app.route("/instructor/prerequisites/", methods=["GET", "POST"])
+def instructor_prerequisites():
+    if session.get("permLevel") != 2:
+        return redirect(url_for("login"))
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    message = None
+
+    if request.method == "POST":
+        course_id = request.form.get("course_id")
+        prereq_id = request.form.get("prereq_id")
+
+        try:
+            # Make sure the selected course exists.
+            cursor.execute("""
+                SELECT ID
+                FROM course
+                WHERE ID = %s
+            """, (course_id,))
+            course = cursor.fetchone()
+
+            if not course:
+                message = "The selected course does not exist."
+
+            # An empty prerequisite selection removes the prerequisite.
+            elif not prereq_id:
+                cursor.execute("""
+                    UPDATE course
+                    SET prereq_id = NULL
+                    WHERE ID = %s
+                """, (course_id,))
+                connection.commit()
+                message = "Prerequisite successfully removed."
+
+            elif course_id == prereq_id:
+                message = "A course cannot be its own prerequisite."
+
+            else:
+                # Make sure the prerequisite course exists.
+                cursor.execute("""
+                    SELECT ID
+                    FROM course
+                    WHERE ID = %s
+                """, (prereq_id,))
+                prerequisite = cursor.fetchone()
+
+                if not prerequisite:
+                    message = "The selected prerequisite does not exist."
+                else:
+                    # Follow the prerequisite chain to prevent cycles.
+                    current_id = prereq_id
+                    creates_cycle = False
+                    visited = set()
+
+                    while current_id:
+                        if current_id == course_id:
+                            creates_cycle = True
+                            break
+
+                        if current_id in visited:
+                            break
+
+                        visited.add(current_id)
+
+                        cursor.execute("""
+                            SELECT prereq_id
+                            FROM course
+                            WHERE ID = %s
+                        """, (current_id,))
+                        result = cursor.fetchone()
+
+                        if result:
+                            current_id = result["prereq_id"]
+                        else:
+                            current_id = None
+
+                    if creates_cycle:
+                        message = "This prerequisite would create a circular prerequisite chain."
+                    else:
+                        cursor.execute("""
+                            UPDATE course
+                            SET prereq_id = %s
+                            WHERE ID = %s
+                        """, (prereq_id, course_id))
+
+                        connection.commit()
+                        message = "Prerequisite successfully updated."
+
+        except Exception as error:
+            connection.rollback()
+            message = "An error occurred while updating the prerequisite."
+
+    # Retrieve all courses and their current prerequisites.
+    cursor.execute("""
+        SELECT
+            c.ID,
+            c.title,
+            c.prereq_id,
+            p.title AS prereq_title
+        FROM course c
+        LEFT JOIN course p ON c.prereq_id = p.ID
+        ORDER BY c.ID
+    """)
+    courses = cursor.fetchall()
+
+    cursor.close()
+    connection.close()
+
+    return render_template(
+        "instructor/prerequisites.html",
+        courses=courses,
+        message=message
+    )
+
 
 #### End of the Instructor Code    ####
 #### Start of Student code         ####

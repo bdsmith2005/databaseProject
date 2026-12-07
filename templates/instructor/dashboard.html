@@ -21,14 +21,13 @@ instructor/dashboard.html
         <ul>
             <li><a href = "{{ url_for('submit_grades') }}">Submit Grades</a></li>
             <li><a href = "{{ url_for('change_grades') }}">Change Grades</a></li>
-            <li><a href = "#">Modify Course Prerequisites</a></li>
+            <li><a href = "{{ url_for('instructor_prerequisites') }}">Modify Course Prerequisites</a></li>
             <li><a href = "#">Remove Student from Section</a></li>
         </ul>
 
         <h2>Student Advising</h2>
         <ul>
-            <li><a href = "#">Add Student as Advisor</a></li>
-            <li><a href = "#">Remove Student as Advisor</a></li>
+            <li><a href = "{{ url_for('instructor_advising') }}">Manage student as advisor</a></li>
         </ul>
 
         <h2>Section Information</h2>

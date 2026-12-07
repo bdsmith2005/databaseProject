@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Modify Course Prerequisites</title>
+</head>
+<body>
+    <h1>Modify Course Prerequisites</h1>
+
+    <a href="{{ url_for('instructor_dashboard') }}">Back to Dashboard</a>
+
+    {% if message %}
+        <p>{{ message }}</p>
+    {% endif %}
+
+    <h2>Update a Course Prerequisite</h2>
+
+    <form method="POST">
+        <label for="course_id">Select Course:</label>
+        <select name="course_id" id="course_id" required>
+            <option value="">Choose a course</option>
+            {% for course in courses %}
+                <option value="{{ course.ID }}">
+                    {{ course.ID }} - {{ course.title }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <br><br>
+
+        <label for="prereq_id">Select Prerequisite:</label>
+        <select name="prereq_id" id="prereq_id">
+            <option value="">No prerequisite</option>
+            {% for course in courses %}
+                <option value="{{ course.ID }}">
+                    {{ course.ID }} - {{ course.title }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <br><br>
+
+        <button type="submit">Update Prerequisite</button>
+    </form>
+
+    <h2>Current Course Prerequisites</h2>
+
+    <table border="1">
+        <tr>
+            <th>Course ID</th>
+            <th>Course Title</th>
+            <th>Prerequisite ID</th>
+            <th>Prerequisite Title</th>
+        </tr>
+
+        {% for course in courses %}
+            <tr>
+                <td>{{ course.ID }}</td>
+                <td>{{ course.title }}</td>
+                <td>
+                    {{ course.prereq_id if course.prereq_id else "None" }}
+                </td>
+                <td>
+                    {{ course.prereq_title if course.prereq_title else "None" }}
+                </td>
+            </tr>
+        {% endfor %}
+    </table>
+</body>
+</html>
