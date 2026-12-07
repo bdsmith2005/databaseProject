@@ -17,8 +17,8 @@ db_config = {
     "host": "dbdev.cs.kent.edu",
     "port": "3306",
     "user": "bsmit283",
-    "password": "9bLMd9mf",
-    "database": "bsmit283"
+    "password": "password",
+    "database": "database"
 }
 
 def get_db_connection():
