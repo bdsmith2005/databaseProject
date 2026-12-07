@@ -16,9 +16,9 @@ app.secret_key = "phase2_secret_key"
 db_config = {
     "host": "dbdev.cs.kent.edu",
     "port": "3306",
-    "user": "...",
-    "password": "...",
-    "database": "..."
+    "user": "bsmit283",
+    "password": "9bLMd9mf",
+    "database": "bsmit283"
 }
 
 def get_db_connection():
@@ -745,6 +745,270 @@ def logout():
     return redirect(url_for("login"))
 
 #### End of the Administrator Code ####
+#### Start of Instructor code      ####
+
+#Gets all sections assigned to instructor
+def get_instructor_sections(cursor, instructor_id):
+    cursor.execute("""SELECT s.course_id, c.title, s.sec_id, s.semester, s.academic_year, GROUP_CONCAT(DISTINCT s.day ORDER BY s.day SEPARATOR ', ') AS days
+                        FROM section s
+                        JOIN course c ON s.course_id = c.ID
+                        WHERE s.instructor_id = %s
+                        GROUP BY s.course_id, c.title, s.sec_id, s.semester, s.academic_year
+                        ORDER BY s.academic_year, s.semester, s.course_id, s.sec_id""", (instructor_id,))
+    return cursor.fetchall()
+
+#checks that the logged-in instructor teaches the selected section.
+def instructor_owns_section(cursor, instructor_id, section):
+    cursor.execute("""SELECT 1
+                        FROM section
+                        WHERE course_id = %s AND sec_id = %s AND semester = %s AND academic_year = %s AND instructor_id = %s LIMIT 1""",
+                        (section["course_id"], section["sec_id"], section["semester"], section["academic_year"], instructor_id))
+    return cursor.fetchone() is not None
+
+#Gets students who need a grade or already have a final grade
+def get_grade_students(cursor, section, mode):
+    if mode == "submit":
+        status_condition = "AND COALESCE(t.grade_status, '') <> 'FINAL' "
+    else:
+        status_condition = "AND t.grade_status = 'FINAL'"
+
+    query ="""SELECT t.stu_id, st.first_name, st.last_name, t.letter_grade, t.percent_grade,t.grade_status
+                FROM takes t
+                JOIN student st ON t.stu_id = st.ID
+                WHERE t.course_id = %s AND t.sec_id = %s AND t.semester = %s AND t.academic_year = %s
+                """ + status_condition + """ ORDER BY st.last_name, st.first_name"""
+
+    cursor.execute(query, (section["course_id"], section["sec_id"], section["semester"], section["academic_year"]))
+
+    return cursor.fetchall()
+
+#shared logic for submitting and changing grades.
+def instructor_grades_page(mode):
+    if session.get("permLevel") != 2:
+        return redirect(url_for("login"))
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    instructor_id = session.get("user_id")
+    sections = get_instructor_sections(cursor, instructor_id)
+
+    selected_section = None
+    students = []
+    message = None
+
+    if request.method == "POST":
+        action = request.form.get("action")
+
+        #instructor selects a section to view
+        if action == "load_section":
+            parts = request.form.get("section_key", "").split("|")
+
+            if len(parts) == 4:
+                try:
+                    selected_section = {
+                        "course_id": parts[0],
+                        "sec_id": int(parts[1]),
+                        "semester": parts[2],
+                        "academic_year": int(parts[3])
+                    }
+                except ValueError:
+                    message = "Invalid section selection."
+                    selected_section = None
+            else:
+                message = "please select a valid section."
+        #instructor submits or changes student's grade
+        elif action == "save_grade":
+            try:
+                selected_section = {
+                    "course_id": request.form["course_id"],
+                    "sec_id": int(request.form["sec_id"]),
+                    "semester": request.form["semester"],
+                    "academic_year": int(request.form["academic_year"])
+                }
+                student_id = int(request.form["student_id"])
+                letter_grade = request.form["letter_grade"].upper()
+                percent_grade = int(request.form["percent_grade"])
+
+                if letter_grade not in ["A", "B", "C", "D", "F"]:
+                    message = "Please select a valid letter grade."
+                elif percent_grade < 0 or percent_grade > 100:
+                    message = "Please enter a valid percentage grade (0-100)."
+                elif not instructor_owns_section(cursor, instructor_id, selected_section):
+                    message = "You are not assigned to that section"
+                else:
+                    #check that student is enrolled and has the apprpriate grade status for the action
+                    if mode == "submit":
+                        status_condition = """AND (grade_status IS NULL OR grade_status <> 'FINAL') """
+                    else:
+                        status_condition = """AND grade_status = 'FINAL'"""
+                    cursor.execute("""
+                        UPDATE takes
+                        SET letter_grade = %s,
+                            percent_grade = %s,
+                            grade_status = 'FINAL'
+                        WHERE stu_id = %s
+                        AND course_id = %s
+                        AND sec_id = %s
+                        AND semester = %s
+                        AND academic_year = %s
+                        """ + status_condition,
+                        (
+                            letter_grade,
+                            percent_grade,
+                            student_id,
+                            selected_section["course_id"],
+                            selected_section["sec_id"],
+                            selected_section["semester"],
+                            selected_section["academic_year"]
+                        )
+                    )
+                    enrollment = cursor.fetchone()
+
+                    if not enrollment:
+                        message = ("The student is not eligible for this grade operation.")
+                    else:
+                        cursor.execute("""
+                            UPDATE takes
+                            SET letter_grade = %s, percent_grade = %s, grade_status = 'FINAL'
+                            WHERE stu_id = %s AND course_id = %s AND sec_id = %s AND semester = %s AND academic_year = %s"""
+                            + status_condition,
+                            (letter_grade, percent_grade, student_id, selected_section["course_id"], selected_section["sec_id"], selected_section["semester"], selected_section["academic_year"]))
+                        connection.commit()
+                        if mode == "submit":
+                            message = "Grade submitted successfully."
+                        else:
+                            message = "Grade changed successfully."
+            except(ValueError, KeyError):
+                message = "please enter valid grade information."
+                selected_section = None
+        #only display students if the instructor owns the section
+        if selected_section:
+            if instructor_owns_section(cursor, instructor_id, selected_section):
+                students = get_grade_students(cursor, selected_section, mode)
+            else:
+                selected_section = None
+                message = "you are not assigned to that section."
+    cursor.close()
+    connection.close()
+
+    return render_template(
+        "instructor/grades.html",
+        mode = mode,
+        sections = sections,
+        selected_section = selected_section,
+        students = students,
+        message = message
+    )
+
+#allows instructors to submit grades for students in their sections
+@app.route("/instructor/grades/submit/", methods=["GET", "POST"])
+def submit_grades():
+    return instructor_grades_page("submit")
+
+#allows instructors to change grades that have already been finalized
+@app.route("/instructor/grades/change/", methods=["GET", "POST"])
+def change_grades():
+    return instructor_grades_page("change")
+
+#allows instructors to view their section rosters and remove students
+@app.route("/instructor/roster/", methods =["GET", "POST"])
+def instructor_roster():
+    if session.get("permLevel") != 2:
+        return redirect(url_for("login"))
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary = True)
+
+    instructor_id = session.get("user_id")
+    sections = get_instructor_sections(cursor, instructor_id)
+    selected_section = None
+    students = []
+    message = None
+
+    if request.method == "POST":
+        action = request.form.get("action")
+        #instructor selects a section
+        if action == "load_section":
+            parts = request.form.get("section_key", "").split("|")
+            if len(parts) == 4:
+                try:
+                    selected_section = {
+                        "course_id": parts[0],
+                        "sec_id": int(parts[1]),
+                        "semester": parts[2],
+                        "academic_year": int(parts[3])
+                    }
+                except ValueError:
+                    message = "Invalid section selection"
+            else:
+                message = "please select a section"
+
+        #instructor removes a student from the selected section
+        elif action == "remove_student":
+            try:
+                selected_section = {
+                    "course_id": request.form["course_id"],
+                    "sec_id": int(request.form["sec_id"]),
+                    "semester": request.form["semester"],
+                    "academic_year": int(request.form["academic_year"])
+                }
+
+                student_id = int(request.form["student_id"])
+
+                if not instructor_owns_section(
+                    cursor, instructor_id, selected_section
+                ):
+                    message = "you are not assigned to that section"
+                    selected_section = None
+                else:
+                    cursor.execute("""
+                        DELETE FROM takes
+                        WHERE stu_id = %s AND course_id = %s AND sec_id = %s AND semester = %s AND academic_year = %s""",
+                        (
+                            student_id, selected_section["course_id"], selected_section["sec_id"], selected_section["semester"], selected_section["academic_year"]
+                        ))
+                    if cursor.rowcount > 0:
+                        connection.commit()
+                        message = "Student successfully removed from the section."
+                    else:
+                        message = "no matching enrollment was found"
+            except(ValueError, KeyError):
+                message = "invalid student or section information"
+                selected_section = None
+    #load the roster for the selected section
+    if selected_section:
+        if instructor_owns_section(cursor, instructor_id, selected_section):
+            cursor.execute("""
+                SELECT
+                    t.stu_id,
+                    st.first_name,
+                    st.last_name,
+                    t.letter_grade,
+                    t.percent_grade,
+                    t.grade_status
+                FROM takes t
+                JOIN student st ON t.stu_id = st.id
+                WHERE t.course_id = %s AND t.sec_id = %s AND t.semester = %s AND t.academic_year = %s
+                ORDER BY st.last_name, st.first_name""",
+                (
+                    selected_section["course_id"], selected_section["sec_id"], selected_section["semester"], selected_section["academic_year"]
+                ))
+            students = cursor.fetchall()
+        else:
+            selected_section = None
+            message = "you are not assigned to that section"
+    cursor.close()
+    connection.close()
+
+    return render_template(
+        "instructor/roster.html",
+        sections=sections,
+        selected_section=selected_section,
+        students=students,
+        message=message
+    )
+
+#### End of the Instructor Code    ####
 #### Start of Student code         ####
 
 
@@ -761,11 +1025,11 @@ def manage_classes():
     message = None
 
     if request.method == "POST":
-        action = request.form["action"]
-        course_id = request.form["course_id"]
-        sec_id = request.form["sec_id"]
-        semester = request.form["semester"]
-        academic_year = request.form["academic_year"]
+        action = request.form.get("action")
+        course_id = request.form.get("course_id")
+        sec_id = request.form.get("sec_id")
+        semester = request.form.get("semester")
+        academic_year = request.form.get("academic_year")
 
         if action == "register":
             cursor.execute("""

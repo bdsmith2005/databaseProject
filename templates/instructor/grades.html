@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>
+        {% if mode == "submit" %}
+            Submit Grades
+        {% else %}
+            Change Grades
+        {% endif %}
+    </title>
+</head>
+
+<body>
+
+    <h1>
+        {% if mode == "submit" %}
+            Submit Grades
+        {% else %}
+            Change Grades
+        {% endif %}
+    </h1>
+
+    <p>
+        <a href="{{ url_for('instructor_dashboard') }}">
+            Back to Dashboard
+        </a>
+    </p>
+
+    {% if message %}
+        <p><strong>{{ message }}</strong></p>
+    {% endif %}
+
+    <h2>Select a Section</h2>
+
+    <form method="POST">
+        <input type="hidden" name="action" value="load_section">
+
+        <label for="section_key">Section:</label>
+
+        <select name="section_key" id="section_key" required>
+            <option value="">-- Select a Section --</option>
+
+            {% for section in sections %}
+                <option value="{{ section.course_id }}|{{ section.sec_id }}|{{ section.semester }}|{{ section.academic_year }}"
+                    {% if selected_section and
+                        selected_section.course_id == section.course_id and
+                        selected_section.sec_id == section.sec_id and
+                        selected_section.semester == section.semester and
+                        selected_section.academic_year == section.academic_year %}
+                        selected
+                    {% endif %}>
+
+                    {{ section.course_id }} - {{ section.title }}
+                    (Section {{ section.sec_id }},
+                    {{ section.semester }} {{ section.academic_year }},
+                    {{ section.days }})
+
+                </option>
+            {% endfor %}
+        </select>
+
+        <button type="submit">Load Students</button>
+    </form>
+
+    {% if not sections %}
+        <p>You are not currently assigned to any sections.</p>
+    {% endif %}
+
+    {% if selected_section %}
+
+        <h2>
+            Students in {{ selected_section.course_id }}
+            - Section {{ selected_section.sec_id }}
+        </h2>
+
+        {% if students %}
+
+            {% for student in students %}
+
+                <form method="POST">
+                    <hr>
+
+                    <h3>
+                        {{ student.first_name }} {{ student.last_name }}
+                    </h3>
+
+                    <p>Student ID: {{ student.stu_id }}</p>
+
+                    <input type="hidden" name="action" value="save_grade">
+
+                    <input type="hidden" name="course_id"
+                           value="{{ selected_section.course_id }}">
+
+                    <input type="hidden" name="sec_id"
+                           value="{{ selected_section.sec_id }}">
+
+                    <input type="hidden" name="semester"
+                           value="{{ selected_section.semester }}">
+
+                    <input type="hidden" name="academic_year"
+                           value="{{ selected_section.academic_year }}">
+
+                    <input type="hidden" name="student_id"
+                           value="{{ student.stu_id }}">
+
+                    <label for="letter_grade_{{ student.stu_id }}">
+                        Letter Grade:
+                    </label>
+
+                    <select name="letter_grade"
+                            id="letter_grade_{{ student.stu_id }}" required>
+
+                        <option value="">-- Select Grade --</option>
+
+                        {% for grade in ["A", "B", "C", "D", "F"] %}
+                            <option value="{{ grade }}"
+                                {% if student.letter_grade == grade %}
+                                    selected
+                                {% endif %}>
+                                {{ grade }}
+                            </option>
+                        {% endfor %}
+
+                    </select>
+
+                    <br><br>
+
+                    <label for="percent_grade_{{ student.stu_id }}">
+                        Percentage:
+                    </label>
+
+                    <input
+                        type="number"
+                        name="percent_grade"
+                        id="percent_grade_{{ student.stu_id }}"
+                        min="0"
+                        max="100"
+                        value="{{ student.percent_grade if student.percent_grade is not none else '' }}"
+                        required
+                    >
+
+                    <br><br>
+
+                    <button type="submit">
+                        {% if mode == "submit" %}
+                            Submit Grade
+                        {% else %}
+                            Update Grade
+                        {% endif %}
+                    </button>
+
+                </form>
+
+            {% endfor %}
+
+        {% else %}
+
+            {% if mode == "submit" %}
+                <p>There are no students awaiting final grades in this section.</p>
+            {% else %}
+                <p>There are no finalized grades to change in this section.</p>
+            {% endif %}
+
+        {% endif %}
+
+    {% endif %}
+
+</body>
+</html>

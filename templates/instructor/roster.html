@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Section Rosters</title>
+</head>
+<body>
+
+    <h1>Section Rosters</h1>
+
+    <a href="{{ url_for('instructor_dashboard') }}">
+        Back to Dashboard
+    </a>
+
+    {% if message %}
+        <p>{{ message }}</p>
+    {% endif %}
+
+    <h2>Select a Section</h2>
+
+    <form method="POST">
+        <input type="hidden" name="action" value="load_section">
+
+        <label for="section_key">Your Sections:</label>
+
+        <select name="section_key" id="section_key" required>
+            <option value="">Select a section</option>
+
+            {% for section in sections %}
+                <option value="{{ section.course_id }}|{{ section.sec_id }}|{{ section.semester }}|{{ section.academic_year }}"
+                    {% if selected_section
+                        and selected_section.course_id == section.course_id
+                        and selected_section.sec_id == section.sec_id
+                        and selected_section.semester == section.semester
+                        and selected_section.academic_year == section.academic_year %}
+                        selected
+                    {% endif %}>
+                    {{ section.course_id }} - {{ section.title }}
+                    | Section {{ section.sec_id }}
+                    | {{ section.semester }} {{ section.academic_year }}
+                    | {{ section.days }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <button type="submit">Load Roster</button>
+    </form>
+
+    {% if selected_section %}
+
+        <h2>
+            Students in {{ selected_section.course_id }}
+            - Section {{ selected_section.sec_id }}
+        </h2>
+
+        {% if students %}
+
+            <table border="1" cellpadding="8">
+                <thead>
+                    <tr>
+                        <th>Student ID</th>
+                        <th>First Name</th>
+                        <th>Last Name</th>
+                        <th>Letter Grade</th>
+                        <th>Percentage</th>
+                        <th>Grade Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for student in students %}
+                        <tr>
+                            <td>{{ student.stu_id }}</td>
+                            <td>{{ student.first_name }}</td>
+                            <td>{{ student.last_name }}</td>
+                            <td>{{ student.letter_grade or "Not graded" }}</td>
+                            <td>
+                                {% if student.percent_grade is not none %}
+                                    {{ student.percent_grade }}%
+                                {% else %}
+                                    Not graded
+                                {% endif %}
+                            </td>
+                            <td>{{ student.grade_status or "Pending" }}</td>
+
+                            <td>
+                                <form method="POST">
+                                    <input type="hidden"
+                                           name="action"
+                                           value="remove_student">
+
+                                    <input type="hidden"
+                                           name="course_id"
+                                           value="{{ selected_section.course_id }}">
+
+                                    <input type="hidden"
+                                           name="sec_id"
+                                           value="{{ selected_section.sec_id }}">
+
+                                    <input type="hidden"
+                                           name="semester"
+                                           value="{{ selected_section.semester }}">
+
+                                    <input type="hidden"
+                                           name="academic_year"
+                                           value="{{ selected_section.academic_year }}">
+
+                                    <input type="hidden"
+                                           name="student_id"
+                                           value="{{ student.stu_id }}">
+
+                                    <button type="submit"
+                                            onclick="return confirm('Remove this student from the section?');">
+                                        Remove
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+        {% else %}
+            <p>There are currently no students enrolled in this section.</p>
+        {% endif %}
+
+    {% endif %}
+
+</body>
+</html>
